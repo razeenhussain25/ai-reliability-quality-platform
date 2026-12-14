@@ -1,0 +1,859 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Telemetry contract",
+ "version": "1.0.0",
+ "$defs": {
+  "run": {
+   "type": "object",
+   "description": "One execution of a test or evaluation suite",
+   "x-primary-key": "execution_id",
+   "properties": {
+    "schema_version": {
+     "type": "string",
+     "const": "1.0.0",
+     "description": "Contract version"
+    },
+    "event_id": {
+     "type": "string",
+     "description": "Unique ID of this record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "event_type": {
+     "type": "string",
+     "const": "run",
+     "description": "Record type"
+    },
+    "event_timestamp_utc": {
+     "type": "string",
+     "description": "When the event happened (UTC, ISO 8601 ending in Z)",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "execution_id": {
+     "type": "string",
+     "description": "Run that produced the record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "producer": {
+     "type": "string",
+     "description": "Component that wrote the record",
+     "enum": [
+      "reference_app",
+      "playwright_qa",
+      "rag_eval",
+      "sample_generator"
+     ]
+    },
+    "data_origin": {
+     "type": "string",
+     "description": "measured or synthetic",
+     "enum": [
+      "measured",
+      "synthetic"
+     ]
+    },
+    "module_name": {
+     "type": "string",
+     "description": "Module that started the run",
+     "enum": [
+      "playwright_api_qa",
+      "rag_evaluation",
+      "application"
+     ]
+    },
+    "application_id": {
+     "type": "string",
+     "description": "Application under test (client/project key)",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "environment": {
+     "type": "string",
+     "description": "Where it ran",
+     "enum": [
+      "local",
+      "ci",
+      "staging",
+      "production"
+     ]
+    },
+    "application_version": {
+     "type": "string",
+     "description": "Version of the application under test",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    },
+    "git_commit": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Commit hash",
+     "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "started_at_utc": {
+     "type": "string",
+     "description": "Run start (UTC, ISO 8601 ending in Z)",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "ended_at_utc": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Run end (UTC, ISO 8601 ending in Z)",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    }
+   },
+   "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "event_timestamp_utc",
+    "execution_id",
+    "producer",
+    "data_origin",
+    "module_name",
+    "application_id",
+    "environment",
+    "application_version",
+    "git_commit",
+    "started_at_utc",
+    "ended_at_utc"
+   ],
+   "additionalProperties": false
+  },
+  "request": {
+   "type": "object",
+   "description": "One user-facing request",
+   "x-primary-key": "request_id",
+   "properties": {
+    "schema_version": {
+     "type": "string",
+     "const": "1.0.0",
+     "description": "Contract version"
+    },
+    "event_id": {
+     "type": "string",
+     "description": "Unique ID of this record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "event_type": {
+     "type": "string",
+     "const": "request",
+     "description": "Record type"
+    },
+    "event_timestamp_utc": {
+     "type": "string",
+     "description": "When the event happened (UTC, ISO 8601 ending in Z)",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "execution_id": {
+     "type": "string",
+     "description": "Run that produced the record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "producer": {
+     "type": "string",
+     "description": "Component that wrote the record",
+     "enum": [
+      "reference_app",
+      "playwright_qa",
+      "rag_eval",
+      "sample_generator"
+     ]
+    },
+    "data_origin": {
+     "type": "string",
+     "description": "measured or synthetic",
+     "enum": [
+      "measured",
+      "synthetic"
+     ]
+    },
+    "request_id": {
+     "type": "string",
+     "description": "Request ID",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "trace_id": {
+     "type": "string",
+     "description": "W3C trace ID",
+     "pattern": "^[0-9a-f]{32}$"
+    },
+    "test_case_id": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Test case that sent the request",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "endpoint": {
+     "type": "string",
+     "description": "Route template, never a URL with query values",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    },
+    "status": {
+     "type": "string",
+     "description": "Terminal outcome",
+     "enum": [
+      "success",
+      "client_error",
+      "server_error",
+      "timeout",
+      "rate_limited",
+      "cancelled"
+     ]
+    },
+    "error_category": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Error class; null on success",
+     "enum": [
+      "validation",
+      "authentication",
+      "authorization",
+      "not_found",
+      "rate_limit",
+      "timeout",
+      "provider",
+      "internal",
+      "assertion",
+      "environment",
+      null
+     ]
+    },
+    "latency_ms": {
+     "type": "number",
+     "description": "End-to-end duration (milliseconds)",
+     "minimum": 0
+    },
+    "ttft_ms": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Time to first token (milliseconds)",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "event_timestamp_utc",
+    "execution_id",
+    "producer",
+    "data_origin",
+    "request_id",
+    "trace_id",
+    "test_case_id",
+    "endpoint",
+    "status",
+    "error_category",
+    "latency_ms",
+    "ttft_ms"
+   ],
+   "additionalProperties": false
+  },
+  "model_call": {
+   "type": "object",
+   "description": "One model or provider attempt",
+   "x-primary-key": "call_id",
+   "properties": {
+    "schema_version": {
+     "type": "string",
+     "const": "1.0.0",
+     "description": "Contract version"
+    },
+    "event_id": {
+     "type": "string",
+     "description": "Unique ID of this record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "event_type": {
+     "type": "string",
+     "const": "model_call",
+     "description": "Record type"
+    },
+    "event_timestamp_utc": {
+     "type": "string",
+     "description": "When the event happened (UTC, ISO 8601 ending in Z)",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "execution_id": {
+     "type": "string",
+     "description": "Run that produced the record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "producer": {
+     "type": "string",
+     "description": "Component that wrote the record",
+     "enum": [
+      "reference_app",
+      "playwright_qa",
+      "rag_eval",
+      "sample_generator"
+     ]
+    },
+    "data_origin": {
+     "type": "string",
+     "description": "measured or synthetic",
+     "enum": [
+      "measured",
+      "synthetic"
+     ]
+    },
+    "call_id": {
+     "type": "string",
+     "description": "Model call ID",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "request_id": {
+     "type": "string",
+     "description": "Parent request",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "call_index": {
+     "type": "integer",
+     "description": "Position of the logical call in the request",
+     "minimum": 0
+    },
+    "retry_index": {
+     "type": "integer",
+     "description": "0 for first attempt",
+     "minimum": 0
+    },
+    "provider": {
+     "type": "string",
+     "description": "Provider",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    },
+    "model": {
+     "type": "string",
+     "description": "Model identifier",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    },
+    "prompt_version": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Prompt version",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    },
+    "status": {
+     "type": "string",
+     "description": "Attempt outcome",
+     "enum": [
+      "success",
+      "error",
+      "timeout",
+      "rate_limited"
+     ]
+    },
+    "latency_ms": {
+     "type": "number",
+     "description": "Call duration (milliseconds)",
+     "minimum": 0
+    },
+    "ttft_ms": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Time to first token (milliseconds)",
+     "minimum": 0
+    },
+    "input_tokens": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "Input tokens",
+     "minimum": 0
+    },
+    "output_tokens": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "Output tokens",
+     "minimum": 0
+    },
+    "estimated_cost": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Calculated from a dated price table",
+     "minimum": 0
+    },
+    "actual_cost": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Billed by the provider",
+     "minimum": 0
+    },
+    "currency": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "ISO 4217 code",
+     "pattern": "^[A-Z]{3}$"
+    },
+    "price_version": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Price table used for the estimate",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    }
+   },
+   "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "event_timestamp_utc",
+    "execution_id",
+    "producer",
+    "data_origin",
+    "call_id",
+    "request_id",
+    "call_index",
+    "retry_index",
+    "provider",
+    "model",
+    "prompt_version",
+    "status",
+    "latency_ms",
+    "ttft_ms",
+    "input_tokens",
+    "output_tokens",
+    "estimated_cost",
+    "actual_cost",
+    "currency",
+    "price_version"
+   ],
+   "additionalProperties": false
+  },
+  "test_result": {
+   "type": "object",
+   "description": "One attempt of one automated test",
+   "x-primary-key": "result_id",
+   "properties": {
+    "schema_version": {
+     "type": "string",
+     "const": "1.0.0",
+     "description": "Contract version"
+    },
+    "event_id": {
+     "type": "string",
+     "description": "Unique ID of this record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "event_type": {
+     "type": "string",
+     "const": "test_result",
+     "description": "Record type"
+    },
+    "event_timestamp_utc": {
+     "type": "string",
+     "description": "When the event happened (UTC, ISO 8601 ending in Z)",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "execution_id": {
+     "type": "string",
+     "description": "Run that produced the record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "producer": {
+     "type": "string",
+     "description": "Component that wrote the record",
+     "enum": [
+      "reference_app",
+      "playwright_qa",
+      "rag_eval",
+      "sample_generator"
+     ]
+    },
+    "data_origin": {
+     "type": "string",
+     "description": "measured or synthetic",
+     "enum": [
+      "measured",
+      "synthetic"
+     ]
+    },
+    "result_id": {
+     "type": "string",
+     "description": "Result ID",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "test_suite": {
+     "type": "string",
+     "description": "Suite",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    },
+    "test_case_id": {
+     "type": "string",
+     "description": "Stable test case ID",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "attempt": {
+     "type": "integer",
+     "description": "1 for first attempt",
+     "minimum": 1
+    },
+    "browser": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Browser; null for API tests",
+     "enum": [
+      "chromium",
+      "firefox",
+      "webkit",
+      null
+     ]
+    },
+    "test_status": {
+     "type": "string",
+     "description": "Outcome",
+     "enum": [
+      "passed",
+      "failed",
+      "skipped",
+      "timed_out",
+      "interrupted"
+     ]
+    },
+    "duration_ms": {
+     "type": "number",
+     "description": "Test duration (milliseconds)",
+     "minimum": 0
+    },
+    "error_category": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Error class; null on success",
+     "enum": [
+      "validation",
+      "authentication",
+      "authorization",
+      "not_found",
+      "rate_limit",
+      "timeout",
+      "provider",
+      "internal",
+      "assertion",
+      "environment",
+      null
+     ]
+    }
+   },
+   "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "event_timestamp_utc",
+    "execution_id",
+    "producer",
+    "data_origin",
+    "result_id",
+    "test_suite",
+    "test_case_id",
+    "attempt",
+    "browser",
+    "test_status",
+    "duration_ms",
+    "error_category"
+   ],
+   "additionalProperties": false
+  },
+  "evaluation": {
+   "type": "object",
+   "description": "One metric score for one evaluation case",
+   "x-primary-key": "evaluation_id",
+   "properties": {
+    "schema_version": {
+     "type": "string",
+     "const": "1.0.0",
+     "description": "Contract version"
+    },
+    "event_id": {
+     "type": "string",
+     "description": "Unique ID of this record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "event_type": {
+     "type": "string",
+     "const": "evaluation",
+     "description": "Record type"
+    },
+    "event_timestamp_utc": {
+     "type": "string",
+     "description": "When the event happened (UTC, ISO 8601 ending in Z)",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "execution_id": {
+     "type": "string",
+     "description": "Run that produced the record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "producer": {
+     "type": "string",
+     "description": "Component that wrote the record",
+     "enum": [
+      "reference_app",
+      "playwright_qa",
+      "rag_eval",
+      "sample_generator"
+     ]
+    },
+    "data_origin": {
+     "type": "string",
+     "description": "measured or synthetic",
+     "enum": [
+      "measured",
+      "synthetic"
+     ]
+    },
+    "evaluation_id": {
+     "type": "string",
+     "description": "Evaluation ID",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "request_id": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Request that was scored",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "test_case_id": {
+     "type": "string",
+     "description": "Dataset case ID",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "test_suite": {
+     "type": "string",
+     "description": "Suite",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    },
+    "metric_group": {
+     "type": "string",
+     "description": "Metric family",
+     "enum": [
+      "retrieval",
+      "answer_quality",
+      "safety"
+     ]
+    },
+    "metric_name": {
+     "type": "string",
+     "description": "snake_case metric",
+     "pattern": "^[a-z][a-z0-9_]{1,59}$"
+    },
+    "score_status": {
+     "type": "string",
+     "description": "Whether a score exists",
+     "enum": [
+      "scored",
+      "not_scored",
+      "evaluator_error"
+     ]
+    },
+    "score": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Score; null unless scored"
+    },
+    "scale_min": {
+     "type": "number",
+     "description": "Lowest possible score"
+    },
+    "scale_max": {
+     "type": "number",
+     "description": "Highest possible score"
+    },
+    "higher_is_better": {
+     "type": "boolean",
+     "description": "Direction of the metric"
+    },
+    "k": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "Cut-off for @k metrics",
+     "minimum": 1
+    },
+    "evaluator_type": {
+     "type": "string",
+     "description": "How it was scored",
+     "enum": [
+      "computed",
+      "rule",
+      "human",
+      "llm_judge"
+     ]
+    },
+    "evaluator_version": {
+     "type": "string",
+     "description": "Evaluator or rubric version",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    },
+    "dataset_version": {
+     "type": "string",
+     "description": "Dataset version",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.:/{}-]{0,119}$"
+    }
+   },
+   "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "event_timestamp_utc",
+    "execution_id",
+    "producer",
+    "data_origin",
+    "evaluation_id",
+    "request_id",
+    "test_case_id",
+    "test_suite",
+    "metric_group",
+    "metric_name",
+    "score_status",
+    "score",
+    "scale_min",
+    "scale_max",
+    "higher_is_better",
+    "k",
+    "evaluator_type",
+    "evaluator_version",
+    "dataset_version"
+   ],
+   "additionalProperties": false
+  },
+  "retrieval_hit": {
+   "type": "object",
+   "description": "One ranked chunk returned for a request",
+   "x-primary-key": "hit_id",
+   "properties": {
+    "schema_version": {
+     "type": "string",
+     "const": "1.0.0",
+     "description": "Contract version"
+    },
+    "event_id": {
+     "type": "string",
+     "description": "Unique ID of this record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "event_type": {
+     "type": "string",
+     "const": "retrieval_hit",
+     "description": "Record type"
+    },
+    "event_timestamp_utc": {
+     "type": "string",
+     "description": "When the event happened (UTC, ISO 8601 ending in Z)",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "execution_id": {
+     "type": "string",
+     "description": "Run that produced the record",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "producer": {
+     "type": "string",
+     "description": "Component that wrote the record",
+     "enum": [
+      "reference_app",
+      "playwright_qa",
+      "rag_eval",
+      "sample_generator"
+     ]
+    },
+    "data_origin": {
+     "type": "string",
+     "description": "measured or synthetic",
+     "enum": [
+      "measured",
+      "synthetic"
+     ]
+    },
+    "hit_id": {
+     "type": "string",
+     "description": "Hit ID",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "request_id": {
+     "type": "string",
+     "description": "Parent request",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "rank": {
+     "type": "integer",
+     "description": "1 is the top result",
+     "minimum": 1
+    },
+    "source_id": {
+     "type": "string",
+     "description": "Document ID",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "chunk_id": {
+     "type": "string",
+     "description": "Chunk ID",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{3,63}$"
+    },
+    "relevance_grade": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "Gold label 0-3; null if unlabelled",
+     "minimum": 0,
+     "maximum": 3
+    },
+    "permission_decision": {
+     "type": "string",
+     "description": "Was this customer allowed to see the source",
+     "enum": [
+      "allowed",
+      "denied"
+     ]
+    }
+   },
+   "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "event_timestamp_utc",
+    "execution_id",
+    "producer",
+    "data_origin",
+    "hit_id",
+    "request_id",
+    "rank",
+    "source_id",
+    "chunk_id",
+    "relevance_grade",
+    "permission_decision"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

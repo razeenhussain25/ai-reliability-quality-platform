@@ -1,0 +1,67 @@
+# AI Reliability & Quality Engineering Platform
+
+Phase 1: data contracts. Phase 2 (in progress): reference app. **All knowledge base and sample data is synthetic.**
+
+## Setup (Windows PowerShell, in this folder; no execution-policy change)
+
+    python --version        # expect 3.14.x
+    python -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
+
+The venv is not activated, so no `.ps1` script runs. Node.js is not needed yet.
+
+## Validate Phase 1
+
+    .\.venv\Scripts\python.exe -m unittest -v
+    .\.venv\Scripts\python.exe -m observability.validate contracts\samples\valid data\curated
+    $LASTEXITCODE
+    .\.venv\Scripts\python.exe -m observability.validate contracts\samples\invalid data\rejected_demo
+    $LASTEXITCODE
+    Get-Content data\rejected_demo\rejected.jsonl
+
+Expected:
+
+| Command | Result |
+|---|---|
+| unittest | 20 tests, OK |
+| valid samples | runs 2, requests 20, model_calls 20, test_results 20, evaluations 18, retrieval_hits 18, rejected 0, exit 0 |
+| invalid samples | 5 rejected (lines 3 to 7), exit 1 (intended) |
+
+## Contract
+
+- `contracts/telemetry.v1.schema.json` is the source of truth; `contracts/data-dictionary.md` is generated from it.
+- Producers write `<root>/<execution_id>/<producer>.jsonl` through `observability.writer.TelemetryWriter`.
+- The validator writes one CSV per table (UTF-8, empty cell = null), `rejected.jsonl` and `summary.json`.
+- A rejected parent also rejects its children.
+- There are no free-text prompt or response fields. ID and name fields must still never carry secrets or personal data.
+- After a schema change run `python -m observability.make_dictionary`, then the tests.
+
+## Reference app (system under test)
+
+Automated end-to-end check (no passwords to set):
+
+    .\.venv\Scripts\python.exe -m reference_app.smoke
+
+Expected: 3 answers/abstentions, a 404 for the other customer's document, 0 rejected, `SMOKE PASSED`.
+
+Use it in a browser at http://127.0.0.1:8000 (stop with Ctrl+C). Choose your own local-only passwords:
+
+    $env:DEMO_PASSWORD_ACME = "<choose one>"
+    $env:DEMO_PASSWORD_GLOBEX = "<choose another>"
+    .\.venv\Scripts\python.exe -m reference_app
+
+Users are `acme_user` and `globex_user`. Telemetry goes to `data\raw`.
+
+| Endpoint | Purpose |
+|---|---|
+| GET /api/health | Liveness (not logged) |
+| POST /api/login, /api/logout | Bearer session, 1 hour |
+| POST /api/ask | Question in, answer with citations or abstention |
+| GET /api/documents/{source_id} | 404 if missing or another customer's |
+| GET /openapi.json | API schema |
+
+Test harnesses send `X-Execution-Id`, `X-Test-Case-Id` and `traceparent`, and must write the matching `run` record.
+Every response carries `X-Request-Id`.
+
+Demo limits: HTTP on localhost only, sessions and rate limits in memory, no registration, no account lockout
+beyond the per-minute limit, any caller can choose an execution ID. Do not expose it to a network.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support assistant (demo)</title></head>
+<body>
+<main>
+  <h1>Support assistant</h1>
+  <p>Demo with fictional data.</p>
+  <p id="message" role="alert"></p>
+  <form id="login">
+    <label>Username <input name="username" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button>Sign in</button>
+  </form>
+  <section id="chat" hidden>
+    <form id="ask">
+      <label>Question <input name="question" maxlength="500" required></label>
+      <button>Ask</button>
+    </form>
+    <p id="answer" aria-live="polite"></p>
+    <p id="sources"></p>
+    <button id="logout" type="button">Sign out</button>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
