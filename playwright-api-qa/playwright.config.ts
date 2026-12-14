@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 import { randomBytes, randomUUID } from 'node:crypto';
 import path from 'node:path';
 
@@ -22,7 +22,10 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }], ['./telemetry-reporter.ts', { telemetryDir }]],
   use: { baseURL, trace: 'retain-on-failure' },
-  projects: [{ name: 'api', testDir: './tests/api' }],
+  projects: [
+    { name: 'api', testDir: './tests/api' },
+    { name: 'chromium', testDir: './tests/browser', use: { ...devices['Desktop Chrome'] } },
+  ],
   webServer: {
     command: `"${python}" -m reference_app`,
     cwd: root,

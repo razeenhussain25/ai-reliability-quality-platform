@@ -1,0 +1,57 @@
+name: quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: playwright-api-qa/package-lock.json
+      - name: Install Python packages
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+      - name: Python tests and smoke run
+        run: |
+          .venv/bin/python -m unittest -v
+          .venv/bin/python -m reference_app.smoke
+      - name: Install Node packages and Chromium
+        working-directory: playwright-api-qa
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Type check
+        working-directory: playwright-api-qa
+        run: npm run typecheck
+      - name: API and browser tests
+        working-directory: playwright-api-qa
+        run: npm test
+      - name: Validate telemetry
+        if: ${{ !cancelled() }}
+        run: .venv/bin/python -m observability.validate data/raw data/curated
+      # Only the curated tables are kept. Reports and traces can hold demo tokens and passwords.
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: telemetry-curated
+          path: data/curated
+          if-no-files-found: ignore
+          retention-days: 14

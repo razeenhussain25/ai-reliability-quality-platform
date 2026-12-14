@@ -39,7 +39,7 @@ export default class TelemetryReporter implements Reporter {
       test_suite: `${project.name}/${suite}`,
       test_case_id: caseId(test.title),
       attempt: result.retry + 1,
-      browser: null,
+      browser: project.name === 'chromium' ? 'chromium' : null,
       test_status: status,
       duration_ms: Math.max(0, result.duration),
       error_category: status === 'failed' ? 'assertion' : status === 'timed_out' ? 'timeout' : null,

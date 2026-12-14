@@ -35,10 +35,13 @@ $("login").addEventListener("submit", (e) => submit(e, async (data) => {
 
 $("ask").addEventListener("submit", (e) => submit(e, async (data) => {
   $("answer").textContent = $("sources").textContent = "";
+  const session = token;
   const response = await post("/api/ask", data);
+  if (token !== session) return; // signed out meanwhile: never show this reply
   if (response.status === 401) return show(false, "Your session ended. Sign in again.");
   if (!response.ok) { $("message").textContent = "Your question could not be processed."; return; }
   const result = await response.json();
+  if (token !== session) return;
   $("answer").textContent = result.answer;
   $("sources").textContent = result.citations.length ? `Source: ${result.citations.join(", ")}` : "";
 }));
