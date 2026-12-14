@@ -1,0 +1,14 @@
+{
+  "name": "arqp-playwright-api-qa",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3"
+  }
+}

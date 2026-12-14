@@ -1,6 +1,6 @@
 # AI Reliability & Quality Engineering Platform
 
-Phase 1: data contracts. Phase 2 (in progress): reference app. **All knowledge base and sample data is synthetic.**
+Phase 1: data contracts. Phase 2 (in progress): reference app, API tests. **All knowledge base and sample data is synthetic.**
 
 ## Setup (Windows PowerShell, in this folder; no execution-policy change)
 
@@ -8,7 +8,7 @@ Phase 1: data contracts. Phase 2 (in progress): reference app. **All knowledge b
     python -m venv .venv
     .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
 
-The venv is not activated, so no `.ps1` script runs. Node.js is not needed yet.
+The venv is not activated, so no `.ps1` script runs. Node.js is needed only for the Playwright tests.
 
 ## Validate Phase 1
 
@@ -65,3 +65,22 @@ Every response carries `X-Request-Id`.
 
 Demo limits: HTTP on localhost only, sessions and rate limits in memory, no registration, no account lockout
 beyond the per-minute limit, any caller can choose an execution ID. Do not expose it to a network.
+
+## API tests (Playwright)
+
+No browser download is needed. Run from the project folder, after the Python setup:
+
+    cd playwright-api-qa
+    npm.cmd ci
+    npm.cmd run typecheck
+    npm.cmd test
+    cd ..
+    .\.venv\Scripts\python.exe -m observability.validate data\raw data\curated
+
+Expected: 26 passed, then 0 rejected. The suite starts its own server on port 8765 (`$env:QA_PORT` changes it)
+and creates random passwords for each run. `npm.cmd run report` opens the HTML report.
+
+Case IDs: every test title starts with one, such as `API-SEC-002`. Keep IDs stable so trends stay comparable.
+`data\raw` keeps every run; delete it to start clean.
+
+Failure traces in `test-results` can contain demo tokens. Do not share them; review this before testing a real system.

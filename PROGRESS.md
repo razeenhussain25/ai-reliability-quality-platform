@@ -1,10 +1,10 @@
-# Progress and handover (2026-12-14)
+# Progress and handover (2026-12-15)
 
 | Component | Status | Evidence | Next action |
 |---|---|---|---|
 | Architecture | Implemented (approved) | Phase 0 report | None |
 | Shared data contracts | Executed successfully in Claude's Linux sandbox | 12 tests on Python 3.14.6 and on the user's Windows 3.14.3 | None |
-| Playwright/API QA | In progress | Reference app: 20 tests, smoke, UI check in Linux sandbox | Run on Windows, then Playwright API tests |
+| Playwright/API QA | In progress | API: 26 tests passed 3 times in Claude's Linux sandbox (Node 24.13.1); 2 planted leaks caught | Run on Windows; browser tests |
 | RAG evaluation | Not started | | Phase 3 |
 | Power BI dashboard | Not started | CSV export ready | Phase 4 |
 | Integration | Not started | | Phase 5 |
@@ -19,11 +19,12 @@
 Node 24.13.1, npm 11.8.0 (use npm.cmd / npx.cmd), Python 3.14.3, Git 2.56.1, Power BI Desktop.
 
 ## Phase 2
-- Done: reference app (FastAPI 0.165.0, uvicorn 0.55.0, pinned in requirements.txt).
-- Next: Playwright API tests + reporter writing run and test_result records; then browser and security tests.
-- @playwright/test 1.65.x, Chromium only at first. Playwright lists Windows 11+: winver still to be confirmed.
+- Passed on Windows 11 26H2 (build 26300.10253): reference app, 20 Python tests, smoke run.
+- Done, not yet run on Windows: API suite, telemetry reporter (@playwright/test 1.65.1).
+- Next: Chromium browser tests (sign-in, ask, errors, sign-out), then GitHub Actions.
 
 ## Open issues
-- Reference app not yet run on Windows. No CI yet.
-- Registration workflow is not built.
-- Rejected-login attempts count toward the same per-user limit as good ones.
+- No CI yet. Registration workflow is not built.
+- Rate limiter is keyed by user name (made-up names get their own bucket, memory is unbounded) and counts
+  successful sign-ins too. Acceptable for a localhost demo only.
+- Client timeout behaviour is not tested yet.
