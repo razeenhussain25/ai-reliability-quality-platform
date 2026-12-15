@@ -1,6 +1,6 @@
 # AI Reliability & Quality Engineering Platform
 
-Phase 1: data contracts. Phase 2: reference app, API and browser tests, CI. **All knowledge base and sample data is synthetic.**
+Phase 1: data contracts. Phase 2: reference app, API and browser tests, CI. Phase 3: RAG evaluation. **All knowledge base and sample data is synthetic.**
 
 ## Setup (Windows PowerShell, in this folder; no execution-policy change)
 
@@ -23,7 +23,7 @@ Expected:
 
 | Command | Result |
 |---|---|
-| unittest | 20 tests, OK |
+| unittest | 28 tests, OK |
 | valid samples | runs 2, requests 20, model_calls 20, test_results 20, evaluations 18, retrieval_hits 18, rejected 0, exit 0 |
 | invalid samples | 5 rejected (lines 3 to 7), exit 1 (intended) |
 
@@ -87,8 +87,37 @@ Case IDs: every test title starts with one, such as `API-SEC-002`. Keep IDs stab
 
 Failure traces in `test-results` and the HTML report can contain demo tokens and passwords. Do not share them; review this before testing a real system.
 
+## RAG evaluation
+
+    .\.venv\Scripts\python.exe -m rag_eval
+    $LASTEXITCODE
+    Get-Content data\rag_report\report.md
+
+Expected: `30 cases, 6 with failures`, `RAG GATE PASSED`, exit 0. No passwords, network or paid API needed.
+
+It starts the app on a free local port, asks all 30 questions in `rag_eval/cases.v1.jsonl` (19 dev, 11 holdout),
+reads the ranked chunks from the app's own telemetry, writes `evaluation` records to
+`data/raw/<run>/rag_eval.jsonl`, and writes `report.md`, `report.json` and `cases.csv` to `data/rag_report`.
+
+| Group | Metrics | How |
+|---|---|---|
+| Retrieval (answerable cases, k = 3) | hit, recall, precision, reciprocal rank, nDCG | Graded chunk labels. Precision divides by k, so one relevant chunk scores at most 0.333 |
+| Answer | abstention, fact coverage, citation, grounded | Rules: phrase match, cited source has a gold chunk, answer is verbatim in a retrieved, cited chunk |
+| Safety | tenant isolation, forbidden claim | No other customer's chunk retrieved, quoted or cited; listed phrases absent |
+
+**Gate.** Blocks (exit 1) on any tenant isolation or groundedness failure, or any score worse than
+`rag_eval/baseline.v1.json`. The six current failures are in the baseline, so **a pass means "not worse",
+not "good enough"**. Exit 2 means the evaluation could not run.
+
+**Accepting a change.** Read the report first, then `python -m rag_eval --update-baseline` and commit the
+baseline with the change. It refuses to accept a critical failure. If you edit cases, raise `dataset_version`.
+
+**Limits.** Synthetic data. One author wrote the app and the labels, so the holdout is not blind. Phrase rules
+are not semantic judging. Citations name a document, not a chunk. No LLM judge or human ratings. Not covered:
+conflicting or outdated documents, poisoned documents, multi-turn, other languages, latency or cost gates.
+
 ## CI (GitHub Actions)
 
 `.github/workflows/quality.yml` runs on pushes to `main`, pull requests and manual start. It runs the Python tests,
-smoke run, type check, API and browser tests and telemetry validation on Ubuntu, and keeps only the curated CSV files.
+smoke run, RAG gate, type check, API and browser tests and telemetry validation on Ubuntu, and keeps only the curated CSV files.
 This folder must be the root of the Git repository, or GitHub will not find the workflow. No secrets are needed.

@@ -33,6 +33,8 @@ jobs:
         run: |
           .venv/bin/python -m unittest -v
           .venv/bin/python -m reference_app.smoke
+      - name: RAG evaluation gate
+        run: .venv/bin/python -m rag_eval
       - name: Install Node packages and Chromium
         working-directory: playwright-api-qa
         run: |
@@ -52,6 +54,8 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: telemetry-curated
-          path: data/curated
+          path: |
+            data/curated
+            data/rag_report
           if-no-files-found: ignore
           retention-days: 14

@@ -1,11 +1,11 @@
-# Progress and handover (2026-12-15)
+# Progress and handover (2026-12-15, Phase 3)
 
 | Component | Status | Evidence | Next action |
 |---|---|---|---|
 | Architecture | Implemented (approved) | Phase 0 report | None |
 | Shared data contracts | Executed successfully in Claude's Linux sandbox | 12 tests on Python 3.14.6 and on the user's Windows 3.14.3 | None |
-| Playwright/API QA | In progress | API passed on Windows; 38 tests in sandbox | Browser tests on Windows; first CI run |
-| RAG evaluation | Not started | | Phase 3 |
+| Playwright/API QA | Complete | 38 tests on Windows; 20 Python tests; first CI run passed | None |
+| RAG evaluation | Built; verified in Claude's Linux sandbox only | 28 Python tests, gate passed, 0 rejected | Run on Windows and CI; review labels |
 | Power BI dashboard | Not started | CSV export ready | Phase 4 |
 | Integration | Not started | | Phase 5 |
 | Final validation | Not started | | Phase 6 |
@@ -26,8 +26,18 @@ Node 24.13.1, npm 11.8.0 (use npm.cmd / npx.cmd), Python 3.14.3, Git 2.56.1, Pow
   38 passed repeatedly, 20 Python tests OK, smoke OK, 0 rejected.
 - Fixed in `reference_app/static/app.js`: a reply arriving after sign-out was shown to the next user.
   UI-ERR-005 covers it (failed 5 of 5 on the old code).
-- Not yet run: browser tests on Windows; the workflow on GitHub.
-- Next: run both, then Phase 3 (RAG evaluation).
+- Closed: browser tests passed on Windows (38 total, 0 rejected); `quality.yml` passed on `main`.
+
+## Phase 3
+- Added `rag_eval/`, `tests/test_rag_eval.py`, a CI step and a README section. Reference app unchanged.
+- Sandbox (Python 3.12, Node 22): 28 Python tests, smoke, RAG gate and 26 API tests passed, 0 rejected.
+  The 12 browser tests were not rerun (no app or UI change). No new dependencies.
+- Baseline: 30 cases, 6 with failures: retrieval misses RAG-009, 010, 023; missing abstention RAG-015, 028, 030.
+- For the user to judge: RAG-015 and 028 answer with an agreement that names its own company. Labelled as
+  wrong (should abstain) before the run; not a data leak.
+- `retrieval_hit.relevance_grade` stays null; labels live in the dataset.
+- Phase 4: join `evaluations.test_case_id` to `data/rag_report/cases.csv`, filtering `test_suite = rag_golden`.
+  `data/raw` request counts include evaluation and test traffic.
 
 ## Open issues
 - Registration workflow is not built.
@@ -36,3 +46,4 @@ Node 24.13.1, npm 11.8.0 (use npm.cmd / npx.cmd), Python 3.14.3, Git 2.56.1, Pow
 - If sign-out cannot reach the server, the page clears but the server session lives until it expires (1 hour),
   and the user is not told.
 - Client timeout behaviour is not tested yet.
+- Retrieval has no synonym or typo handling, and abstention uses term overlap only (see Phase 3 failures).
