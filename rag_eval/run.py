@@ -5,6 +5,7 @@ Exit code: 0 gate passed, 1 gate failed, 2 the evaluation itself could not run.
 """
 import argparse
 import json
+import os
 import secrets
 import sys
 from pathlib import Path
@@ -78,7 +79,9 @@ def run(raw="data/raw", out="data/rag_report", baseline_path=BASELINE, update_ba
     execution_id = meta["execution_id"]
     writer = TelemetryWriter(raw, execution_id, "rag_eval")
     writer.write("run", module_name="rag_evaluation", application_id="demo_support",
-                 environment="local", application_version="0.1.0", started_at_utc=utc_now())
+                 environment=os.environ.get("APP_ENV", "ci" if os.environ.get("CI") else "local"),
+                 application_version=os.environ.get("APPLICATION_VERSION", "0.1.0"),
+                 git_commit=os.environ.get("GITHUB_SHA"), started_at_utc=utc_now())
 
     answers = collect(cases, raw, execution_id)
     observed = observed_hits(Path(raw) / execution_id, answers)

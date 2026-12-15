@@ -1,6 +1,6 @@
 # AI Reliability & Quality Engineering Platform
 
-Phase 1: data contracts. Phase 2: reference app, API and browser tests, CI. Phase 3: RAG evaluation. **All knowledge base and sample data is synthetic.**
+Phase 1: data contracts. Phase 2: reference app, API and browser tests, CI. Phase 3: RAG evaluation. Phase 4: Power BI. **All knowledge base and sample data is synthetic.**
 
 ## Setup (Windows PowerShell, in this folder; no execution-policy change)
 
@@ -23,7 +23,7 @@ Expected:
 
 | Command | Result |
 |---|---|
-| unittest | 28 tests, OK |
+| unittest | 36 tests, OK |
 | valid samples | runs 2, requests 20, model_calls 20, test_results 20, evaluations 18, retrieval_hits 18, rejected 0, exit 0 |
 | invalid samples | 5 rejected (lines 3 to 7), exit 1 (intended) |
 
@@ -115,6 +115,12 @@ baseline with the change. It refuses to accept a critical failure. If you edit c
 **Limits.** Synthetic data. One author wrote the app and the labels, so the holdout is not blind. Phrase rules
 are not semantic judging. Citations name a document, not a chunk. No LLM judge or human ratings. Not covered:
 conflicting or outdated documents, poisoned documents, multi-turn, other languages, latency or cost gates.
+
+## Power BI dashboard
+
+    .\.venv\Scripts\python.exe -m observability.curate
+
+Writes the `dim_*` and `fact_*` CSV files to `data\curated`. Then follow `powerbi/BUILD.md`.
 
 ## CI (GitHub Actions)
 

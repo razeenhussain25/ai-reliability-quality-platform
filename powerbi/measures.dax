@@ -1,0 +1,78 @@
+// Paste all of this into DAX query view, then choose "Update model with changes".
+// Needs an empty table named _Measures (see BUILD.md step 4).
+DEFINE
+    /// All logged API requests, including logins and deliberately bad test requests.
+    MEASURE _Measures[Requests] = COUNTROWS ( fact_requests )
+    /// Share of requests with status success. Test traffic sends bad requests on purpose.
+    MEASURE _Measures[Success Rate] =
+        DIVIDE ( CALCULATE ( COUNTROWS ( fact_requests ), fact_requests[is_success] = 1 ) + 0, [Requests] )
+    /// Successful POST /api/ask requests behind the latency percentiles.
+    MEASURE _Measures[Ask Samples] =
+        CALCULATE ( COUNTROWS ( fact_requests ),
+            fact_requests[endpoint] = "POST /api/ask", fact_requests[is_success] = 1 )
+    MEASURE _Measures[Ask Latency P50 ms] =
+        CALCULATE ( PERCENTILE.INC ( fact_requests[latency_ms], 0.5 ),
+            fact_requests[endpoint] = "POST /api/ask", fact_requests[is_success] = 1 )
+    MEASURE _Measures[Ask Latency P95 ms] =
+        CALCULATE ( PERCENTILE.INC ( fact_requests[latency_ms], 0.95 ),
+            fact_requests[endpoint] = "POST /api/ask", fact_requests[is_success] = 1 )
+
+    MEASURE _Measures[Model Calls] = COUNTROWS ( fact_model_calls )
+    /// Share of model calls that report token counts.
+    MEASURE _Measures[Token Coverage] =
+        DIVIDE ( COUNT ( fact_model_calls[input_tokens] ) + 0, [Model Calls] )
+    MEASURE _Measures[Input Tokens] = SUM ( fact_model_calls[input_tokens] )
+    MEASURE _Measures[Output Tokens] = SUM ( fact_model_calls[output_tokens] )
+    /// Share of model calls with an estimated cost. Unpriced calls are NOT free.
+    MEASURE _Measures[Priced Call Coverage] =
+        DIVIDE ( COUNT ( fact_model_calls[estimated_cost] ) + 0, [Model Calls] )
+    /// Estimate from a price table, not an invoice. Blank if currencies are mixed.
+    MEASURE _Measures[Estimated Cost] =
+        IF ( DISTINCTCOUNTNOBLANK ( fact_model_calls[currency] ) <= 1,
+            SUM ( fact_model_calls[estimated_cost] ) )
+    /// Provider-billed cost, where supplied.
+    MEASURE _Measures[Actual Cost] =
+        IF ( DISTINCTCOUNTNOBLANK ( fact_model_calls[currency] ) <= 1,
+            SUM ( fact_model_calls[actual_cost] ) )
+    MEASURE _Measures[Est Cost per 1000 Priced Calls] =
+        DIVIDE ( [Estimated Cost], COUNT ( fact_model_calls[estimated_cost] ) ) * 1000
+
+    /// Final attempt of each test per run; skipped tests excluded.
+    MEASURE _Measures[Tests Executed] =
+        CALCULATE ( COUNTROWS ( fact_test_results ),
+            KEEPFILTERS ( fact_test_results[is_final_attempt] = 1 ),
+            KEEPFILTERS ( fact_test_results[outcome] <> "skipped" ) )
+    MEASURE _Measures[Tests Passed] =
+        CALCULATE ( COUNTROWS ( fact_test_results ),
+            KEEPFILTERS ( fact_test_results[is_final_attempt] = 1 ),
+            KEEPFILTERS ( fact_test_results[outcome] IN { "passed", "flaky" } ) ) + 0
+    MEASURE _Measures[QA Pass Rate] = DIVIDE ( [Tests Passed], [Tests Executed] )
+    /// Passed only after a retry.
+    MEASURE _Measures[Flaky Tests] =
+        CALCULATE ( COUNTROWS ( fact_test_results ),
+            KEEPFILTERS ( fact_test_results[is_final_attempt] = 1 ),
+            KEEPFILTERS ( fact_test_results[outcome] = "flaky" ) ) + 0
+
+    /// One metric at a time; different metrics are never averaged together.
+    MEASURE _Measures[Metric Mean Score] =
+        IF ( HASONEVALUE ( dim_metric[metric_name] ), AVERAGE ( fact_evaluations[score] ) )
+    MEASURE _Measures[Metric Scored Count] = COUNT ( fact_evaluations[score] )
+    MEASURE _Measures[RAG Cases] = DISTINCTCOUNT ( fact_evaluations[case_key] )
+    /// Cases failing at least one pass/fail metric. Matches data/rag_report.
+    MEASURE _Measures[RAG Cases With Failures] =
+        CALCULATE ( DISTINCTCOUNT ( fact_evaluations[case_key] ),
+            KEEPFILTERS ( fact_evaluations[is_failure] = 1 ) ) + 0
+    MEASURE _Measures[Recall at 3] =
+        CALCULATE ( AVERAGE ( fact_evaluations[score] ), dim_metric[metric_name] = "recall_at_k" )
+    MEASURE _Measures[Groundedness] =
+        CALCULATE ( AVERAGE ( fact_evaluations[score] ), dim_metric[metric_name] = "grounded" )
+    MEASURE _Measures[Citation Correctness] =
+        CALCULATE ( AVERAGE ( fact_evaluations[score] ), dim_metric[metric_name] = "citation_correct" )
+    MEASURE _Measures[Abstention Accuracy] =
+        CALCULATE ( AVERAGE ( fact_evaluations[score] ), dim_metric[metric_name] = "abstention_correct" )
+    MEASURE _Measures[Tenant Isolation] =
+        CALCULATE ( AVERAGE ( fact_evaluations[score] ), dim_metric[metric_name] = "tenant_isolation" )
+
+    MEASURE _Measures[Latest Run Start UTC] = MAX ( dim_run[started_at_utc] )
+EVALUATE
+    ROW ( "Requests", [Requests] )

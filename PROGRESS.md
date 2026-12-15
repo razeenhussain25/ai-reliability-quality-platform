@@ -1,12 +1,12 @@
-# Progress and handover (2026-12-15, Phase 3)
+# Progress and handover (2026-12-15, Phase 4)
 
 | Component | Status | Evidence | Next action |
 |---|---|---|---|
 | Architecture | Implemented (approved) | Phase 0 report | None |
 | Shared data contracts | Executed successfully in Claude's Linux sandbox | 12 tests on Python 3.14.6 and on the user's Windows 3.14.3 | None |
 | Playwright/API QA | Complete | 38 tests on Windows; 20 Python tests; first CI run passed | None |
-| RAG evaluation | Built; verified in Claude's Linux sandbox only | 28 Python tests, gate passed, 0 rejected | Run on Windows and CI; review labels |
-| Power BI dashboard | Not started | CSV export ready | Phase 4 |
+| RAG evaluation | Closed | Windows: 28 tests, gate passed; CI passed (793c57c) | None |
+| Power BI dashboard | Pipeline tested in sandbox; M, DAX and report not run in Power BI | 36 Python tests | Follow powerbi/BUILD.md on Windows |
 | Integration | Not started | | Phase 5 |
 | Final validation | Not started | | Phase 6 |
 
@@ -47,3 +47,12 @@ Node 24.13.1, npm 11.8.0 (use npm.cmd / npx.cmd), Python 3.14.3, Git 2.56.1, Pow
   and the user is not told.
 - Client timeout behaviour is not tested yet.
 - Retrieval has no synonym or typo handling, and abstention uses term overlap only (see Phase 3 failures).
+
+## Phase 4
+- Added `observability/curate.py` (star schema to `data/curated`), `powerbi/` (M, DAX, build guide),
+  `tests/test_curate.py`, a CI step. `rag_eval` runs now record environment (ci/local) and commit.
+- Sandbox (Python 3.12, Node 22): 36 Python tests, smoke, RAG gate, type check, 26 API tests, 0 rejected;
+  curated RAG scores match `data/rag_report/report.json`. The 12 browser tests did not run here
+  (no browser installed; no app or UI change).
+- Measured data has no tokens or cost (local extractive model). `--include-samples` adds synthetic ones.
+- Next: on Windows run the pipeline, build the report, compare with `expected_kpis`, push and check CI.

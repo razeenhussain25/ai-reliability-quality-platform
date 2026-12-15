@@ -49,6 +49,9 @@ jobs:
       - name: Validate telemetry
         if: ${{ !cancelled() }}
         run: .venv/bin/python -m observability.validate data/raw data/curated
+      - name: Build Power BI tables
+        if: ${{ !cancelled() }}
+        run: .venv/bin/python -m observability.curate
       # Only the curated tables are kept. Reports and traces can hold demo tokens and passwords.
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
