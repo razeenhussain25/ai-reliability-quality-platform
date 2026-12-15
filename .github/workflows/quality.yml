@@ -12,7 +12,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
@@ -33,8 +33,6 @@ jobs:
         run: |
           .venv/bin/python -m unittest -v
           .venv/bin/python -m reference_app.smoke
-      - name: RAG evaluation gate
-        run: .venv/bin/python -m rag_eval
       - name: Install Node packages and Chromium
         working-directory: playwright-api-qa
         run: |
@@ -43,15 +41,16 @@ jobs:
       - name: Type check
         working-directory: playwright-api-qa
         run: npm run typecheck
-      - name: API and browser tests
-        working-directory: playwright-api-qa
-        run: npm test
-      - name: Validate telemetry
+      # One command: Playwright API and browser tests, RAG evaluation, telemetry validation,
+      # curation and the release gate. Exit 1 = a rule failed, exit 2 = evidence not trustworthy.
+      - name: Release gate pipeline
+        run: .venv/bin/python -m observability.run_pipeline
+      - name: Release gate summary
         if: ${{ !cancelled() }}
-        run: .venv/bin/python -m observability.validate data/raw data/curated
-      - name: Build Power BI tables
-        if: ${{ !cancelled() }}
-        run: .venv/bin/python -m observability.curate
+        run: |
+          if [ -f data/release_gate/release_gate.md ]; then
+            cat data/release_gate/release_gate.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       # Only the curated tables are kept. Reports and traces can hold demo tokens and passwords.
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
@@ -60,5 +59,6 @@ jobs:
           path: |
             data/curated
             data/rag_report
+            data/release_gate
           if-no-files-found: ignore
           retention-days: 14

@@ -56,3 +56,17 @@ Node 24.13.1, npm 11.8.0 (use npm.cmd / npx.cmd), Python 3.14.3, Git 2.56.1, Pow
   (no browser installed; no app or UI change).
 - Measured data has no tokens or cost (local extractive model). `--include-samples` adds synthetic ones.
 - Next: on Windows run the pipeline, build the report, compare with `expected_kpis`, push and check CI.
+
+## Phase 5
+- Added `observability/release_gate.py` (pure QA summary + verdict + report), `observability/run_pipeline.py`
+  (`python -m observability.run_pipeline`), `tests/test_release_gate.py`, `tests/test_run_pipeline.py`;
+  `quality.yml` now runs the pipeline as one step (job timeout 20 min) and publishes the gate report; README updated.
+- Decisions (approved): flaky tests warn and are reported; RAG gate unchanged (critical = 1.0 plus no regression vs
+  baseline, no average thresholds); no skip options. Exit 0 pass, 1 rule failed, 2 evidence not trustworthy.
+- Sandbox (Python 3.12, Node 22): 73 Python tests OK (37 new), smoke OK, type check OK. Real run with the API project
+  only: 26 tests passed, RAG gate pass, 0 rejected, curation matched, exit 2 because Chromium is not installed here
+  (as designed). **Not run here: the 12 Chromium tests and the full pipeline with both projects, nor the CI run.**
+- Next, on Windows: run the pipeline (expect exit 0, 38 tests, 30 RAG cases with 6 baselined failures), push, check CI.
+  Remove the duplicate root `PowerBI-BUILD.md` if tracked (`git ls-files PowerBI-BUILD.md`, then `git rm`).
+- Open: QA timeout kills `npm` only; port can be taken between choosing and use; cloud/delivery is Phase 6.
+

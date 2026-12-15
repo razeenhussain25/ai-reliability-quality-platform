@@ -1,6 +1,6 @@
 # AI Reliability & Quality Engineering Platform
 
-Phase 1: data contracts. Phase 2: reference app, API and browser tests, CI. Phase 3: RAG evaluation. Phase 4: Power BI. **All knowledge base and sample data is synthetic.**
+Phase 1: data contracts. Phase 2: reference app, API and browser tests, CI. Phase 3: RAG evaluation. Phase 4: Power BI. Phase 5: one-command pipeline and release gate. **All knowledge base and sample data is synthetic.**
 
 ## Setup (Windows PowerShell, in this folder; no execution-policy change)
 
@@ -23,7 +23,7 @@ Expected:
 
 | Command | Result |
 |---|---|
-| unittest | 36 tests, OK |
+| unittest | 73 tests, OK |
 | valid samples | runs 2, requests 20, model_calls 20, test_results 20, evaluations 18, retrieval_hits 18, rejected 0, exit 0 |
 | invalid samples | 5 rejected (lines 3 to 7), exit 1 (intended) |
 
@@ -122,8 +122,44 @@ conflicting or outdated documents, poisoned documents, multi-turn, other languag
 
 Writes the `dim_*` and `fact_*` CSV files to `data\curated`. Then follow `powerbi/BUILD.md`.
 
+## Release gate (Phase 5): one command
+
+    .\.venv\Scripts\python.exe -m observability.run_pipeline
+    $LASTEXITCODE
+    Get-Content data\release_gate\release_gate.md
+
+Needs the Python setup above plus `npm.cmd ci` and `npx.cmd playwright install chromium` in `playwright-api-qa` (once).
+It runs, in order, and always finishes every step so the report holds all the evidence:
+
+1. **qa**: the whole Playwright suite (26 API + 12 Chromium tests). Playwright starts its own app on a free port.
+2. **rag**: `rag_eval` (30 cases), on its own in-process app. It never updates the baseline.
+3. **validate**: this run's telemetry against `contracts/telemetry.v1.schema.json`.
+4. **curate**: refreshes `data/curated` (all of `data/raw`, so history stays), then checks the curated QA row count against the gate's.
+5. **gate**: writes `data/release_gate/release_gate.md` and `.json`.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Gate passed |
+| 1 | A rule failed: a test failed, or the RAG gate failed (critical failure or worse than baseline) |
+| 2 | The evidence cannot be trusted: a step crashed or timed out, telemetry missing or rejected, a Playwright project did not run, or Playwright's exit code disagrees with its telemetry. 2 wins over 1 |
+
+**Rules (v1).** QA: the final attempt of every executed test passes, in both `api` and `chromium`. Skipped tests are listed
+and never counted as passes. A test that passes only on a retry is *flaky*: named in the report as a warning, not a block.
+RAG: the existing gate only (no tenant isolation or groundedness failure, nothing worse than `rag_eval/baseline.v1.json`).
+There are no average-score thresholds because none have been agreed. **A pass means "not worse and nothing failed",
+not "quality is acceptable".**
+
+Options: `--raw`, `--curated`, `--report-dir`, `--rag-report`, `--qa-timeout SECONDS` (default 600). There are deliberately
+no skip options, so a partial run cannot produce a green gate. The report holds IDs, counts and reasons only, never
+environment values or test output.
+
+**Limits.** A QA timeout stops `npm`; on Windows a browser it started may need closing by hand. The free port is chosen
+before Playwright starts, so another program could take it in between (the run then exits 2). Old rejected records in
+`data\raw` only warn; delete `data\raw` to start clean.
+
 ## CI (GitHub Actions)
 
-`.github/workflows/quality.yml` runs on pushes to `main`, pull requests and manual start. It runs the Python tests,
-smoke run, RAG gate, type check, API and browser tests and telemetry validation on Ubuntu, and keeps only the curated CSV files.
+`.github/workflows/quality.yml` runs on pushes to `main`, pull requests and manual start. On Ubuntu it runs the Python tests,
+smoke run and type check, then `python -m observability.run_pipeline` (Playwright, RAG gate, validation, curation, release gate).
+The release gate report is added to the run summary, and the curated CSV files, RAG report and gate report are kept for 14 days.
 This folder must be the root of the Git repository, or GitHub will not find the workflow. No secrets are needed.
